@@ -16,6 +16,7 @@
   "build": {
     "appId": "com.stockly.retail",
     "productName": "Stockly",
+    "npmRebuild": false,
     "directories": {
       "output": "release"
     },
@@ -23,31 +24,40 @@
       "electron/**/*",
       "public/**/*",
       "images/**/*",
+      "build/icon.ico",
       "server.js",
       "dbAdapter.js",
       "firebaseBackend.js",
-      "firebase-service-account.json",
-      ".env",
       "mobilehub.db",
       "package.json"
     ],
     "extraFiles": [
       {
         "from": "database-and-config",
-        "to": "database-and-config",
-        "filter": ["**/*"]
+        "to": "config",
+        "filter": [
+          "**/*",
+          "!mobilehub.db"
+        ]
       },
       {
         "from": "APK",
-        "to": "APK",
-        "filter": ["**/*"]
+        "to": "assets/APK",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "images",
+        "to": "assets/images",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "asar": true,
     "asarUnpack": [
-      "mobilehub.db",
-      "firebase-service-account.json",
-      ".env"
+      "mobilehub.db"
     ],
     "win": {
       "signExecutable": false,
@@ -87,6 +97,9 @@
     "sqlite3": "^6.0.1"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.5.2",
+    "@capacitor/cli": "^8.5.2",
+    "@capacitor/core": "^8.5.2",
     "@vitejs/plugin-react": "^6.1.2",
     "electron": "^44.7.0",
     "electron-builder": "^26.15.3",

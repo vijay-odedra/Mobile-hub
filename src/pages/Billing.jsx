@@ -6,6 +6,7 @@ import { ShoppingBag, Receipt, Plus, Trash2, Search, ArrowRight, User, Phone, Ch
 export default function Billing() {
   const {
     products,
+    customers,
     currentCart,
     addToCart,
     updateCartItem,
@@ -18,6 +19,7 @@ export default function Billing() {
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [search, setSearch] = useState('');
   const [showBillView, setShowBillView] = useState(() => {
     return window.location.hash.toLowerCase().includes('view');
@@ -84,6 +86,8 @@ export default function Billing() {
       billNo,
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
+      paymentMethod,
+      paymentStatus: paymentMethod === 'Credit / Pending' ? 'Pending' : 'Paid',
       items: billItems,
       subtotal,
       gstTotal,
@@ -100,6 +104,8 @@ export default function Billing() {
         bill_no: result.bill_no || billNo,
         customer_name: result.customer_name || customerName,
         customer_phone: result.customer_phone || customerPhone,
+        payment_method: result.payment_method || paymentMethod,
+        payment_status: result.payment_status || payload.paymentStatus,
         items: billItems,
         subtotal: result.subtotal || subtotal,
         gst_total: result.gst_total || gstTotal,
@@ -109,6 +115,7 @@ export default function Billing() {
       });
       setCustomerName('');
       setCustomerPhone('');
+      setPaymentMethod('Cash');
       setShowBillView(false);
     }
   };
@@ -139,10 +146,32 @@ export default function Billing() {
 
       {/* Customer Information Card (Always visible across both views) */}
       <div className="customer-info-box" style={{ background: 'white', borderRadius: '20px', padding: '20px 24px', border: '1px solid #edeef6', marginBottom: '22px', boxShadow: '0 4px 20px rgba(109,84,254,0.03)' }}>
-        <h4 style={{ fontSize: '0.92rem', fontWeight: 700, marginBottom: '14px', color: '#1e1e2d', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <User size={16} style={{ color: 'var(--primary)' }} /> Customer Information
-        </h4>
-        <div className="customer-grid-inputs" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
+          <h4 style={{ fontSize: '0.92rem', fontWeight: 700, margin: 0, color: '#1e1e2d', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <User size={16} style={{ color: 'var(--primary)' }} /> Customer &amp; Payment Information
+          </h4>
+          {customers && customers.length > 0 && (
+            <select
+              value=""
+              onChange={(e) => {
+                const picked = customers.find(c => String(c.id) === e.target.value);
+                if (picked) {
+                  setCustomerName(picked.name || '');
+                  setCustomerPhone(picked.phone || '');
+                }
+              }}
+              style={{ padding: '7px 14px', borderRadius: '20px', border: '1px solid #ddd6fe', background: '#f5f3ff', color: '#5846eb', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}
+            >
+              <option value="">Select synced customer ({customers.length})...</option>
+              {customers.map(c => (
+                <option key={c.id} value={c.id}>
+                  {c.name} {c.phone ? `(${c.phone})` : ''}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        <div className="customer-grid-inputs" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
           <div style={{ position: 'relative' }}>
             <input
               type="text"
@@ -160,6 +189,18 @@ export default function Billing() {
               onChange={(e) => setCustomerPhone(e.target.value)}
               style={{ width: '100%', padding: '12px 18px', borderRadius: '30px', border: '1px solid #e2e8f0', outline: 'none', fontSize: '0.9rem' }}
             />
+          </div>
+          <div style={{ position: 'relative' }}>
+            <select
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value)}
+              style={{ width: '100%', padding: '12px 18px', borderRadius: '30px', border: '1px solid #e2e8f0', outline: 'none', fontSize: '0.9rem', background: 'white' }}
+            >
+              <option value="Cash">Payment: Cash (Paid)</option>
+              <option value="UPI">Payment: UPI (Paid)</option>
+              <option value="Card">Payment: Card (Paid)</option>
+              <option value="Credit / Pending">Payment: Credit / Pending</option>
+            </select>
           </div>
         </div>
       </div>

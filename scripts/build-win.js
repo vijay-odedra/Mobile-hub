@@ -3,97 +3,89 @@ const fs = require('fs');
 const path = require('path');
 
 const rootDir = path.resolve(__dirname, '..');
-const sqliteReleaseDir = path.join(rootDir, 'node_modules', 'sqlite3', 'build', 'Release');
-const currentSqlite = path.join(sqliteReleaseDir, 'node_sqlite3.node');
-const linuxSqliteBackup = path.join(sqliteReleaseDir, 'node_sqlite3.node.linux');
-const winSqlite = path.join(rootDir, 'build', 'win32-x64', 'build', 'Release', 'node_sqlite3.node');
+const isWin = process.platform === 'win32';
+const npmCmd = isWin ? 'npm.cmd' : 'npm';
+const npxCmd = isWin ? 'npx.cmd' : 'npx';
 
-console.log('🚀 Starting Windows Setup Installer (.exe) build for Stockly...');
+console.log('🚀 Starting Production Windows Setup Installer (.exe) build for Stockly...');
 
-// 1. Build React frontend with Vite
+// 1. Clean stale Vite assets & build React frontend
+const publicAssetsDir = path.join(rootDir, 'public', 'assets');
+if (fs.existsSync(publicAssetsDir)) {
+  for (const f of fs.readdirSync(publicAssetsDir)) {
+    try { fs.unlinkSync(path.join(publicAssetsDir, f)); } catch {}
+  }
+}
+
 console.log('📦 Building React frontend with Vite...');
-execSync('npm run build', { cwd: rootDir, stdio: 'inherit' });
+execSync(`${npmCmd} run build`, { cwd: rootDir, stdio: 'inherit' });
 
-// 2. Ensure Windows icon exists
-if (!fs.existsSync(path.join(rootDir, 'build', 'icon.ico'))) {
-  console.log('🎨 Generating Windows icon...');
-  execSync('python3 scripts/build-win-icon.py', { cwd: rootDir, stdio: 'inherit' });
+// 2. Package Electron unpacked runtime (release/win-unpacked)
+console.log('🔨 Packaging Electron runtime with electron-builder (--win dir --x64)...');
+execSync(`${npxCmd} electron-builder --win dir --x64`, { cwd: rootDir, stdio: 'inherit' });
+
+// 3. Compile Professional Windows Installation Wizard with Inno Setup 6
+const isccCandidates = [
+  'C:\\Users\\odedr\\AppData\\Local\\Programs\\Inno Setup 6\\ISCC.exe',
+  'C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe',
+  'C:\\Program Files\\Inno Setup 6\\ISCC.exe'
+];
+const isccPath = isccCandidates.find(p => fs.existsSync(p));
+if (!isccPath) {
+  throw new Error('Inno Setup 6 (ISCC.exe) not found. Please install Inno Setup 6.');
 }
 
-// 3. Swap in Windows sqlite3 binary
-let swapped = false;
-if (fs.existsSync(winSqlite) && fs.existsSync(sqliteReleaseDir)) {
-  console.log('🔀 Preparing Windows SQLite3 native binary...');
-  if (!fs.existsSync(linuxSqliteBackup) && fs.existsSync(currentSqlite)) {
-    fs.copyFileSync(currentSqlite, linuxSqliteBackup);
-  }
-  fs.copyFileSync(winSqlite, currentSqlite);
-  swapped = true;
-} else {
-  console.warn('⚠️ Windows sqlite3 binary not found at build/win32-x64, building with default modules.');
-}
+const issPath = path.join(rootDir, 'build', 'StocklyInstaller.iss');
+console.log('🧙 Compiling Inno Setup Windows Installation Wizard...');
+execSync(`"${isccPath}" "${issPath}"`, { cwd: rootDir, stdio: 'inherit' });
 
-try {
-  // 4. Run electron-builder
-  console.log('🔨 Packaging Windows NSIS Setup Installer with electron-builder...');
-  execSync('npx electron-builder --win nsis --x64', { cwd: rootDir, stdio: 'inherit' });
-  console.log('✅ Electron Builder packaging complete!');
-} catch (err) {
-  console.error('❌ Build failed:', err.message);
-  process.exitCode = 1;
-} finally {
-  // 5. Restore Linux binary
-  if (swapped && fs.existsSync(linuxSqliteBackup)) {
-    console.log('🔄 Restoring Linux SQLite3 native binary for local development...');
-    fs.copyFileSync(linuxSqliteBackup, currentSqlite);
-  }
-}
-
-// 6. Check output in release directory and copy to windows-installer
+// 4. Synchronize Release-Package and windows-installer output folders
 const releaseDir = path.join(rootDir, 'release');
 const installerDir = path.join(rootDir, 'windows-installer');
-if (!fs.existsSync(installerDir)) fs.mkdirSync(installerDir, { recursive: true });
+const packageDir = path.join(rootDir, 'Release-Package');
 
-if (fs.existsSync(releaseDir)) {
-  const files = fs.readdirSync(releaseDir);
-  const exeFiles = files.filter(f => f.endsWith('.exe') && !f.includes('uninstaller'));
-  console.log('\n=============================================');
-  console.log('🎉 WINDOWS SETUP INSTALLER BUILD RESULT:');
-  console.log('Output Directory:', releaseDir);
-  // Copy the single NSIS installer as Stockly-Setup.exe
-  const setupExe = exeFiles.find(f => f.includes('Setup') || f.includes('Stockly'));
-  if (setupExe) {
-    const srcFile = path.join(releaseDir, setupExe);
-    const destFile = path.join(installerDir, 'Stockly-Setup.exe');
-    fs.copyFileSync(srcFile, destFile);
-    // Also keep Stockly-windows.exe as single executable
-    fs.copyFileSync(srcFile, path.join(installerDir, 'Stockly-windows.exe'));
-    const stats = fs.statSync(destFile);
-    console.log(`- File: ${setupExe} -> Copied to windows-installer/Stockly-Setup.exe (${(stats.size / (1024 * 1024)).toFixed(2)} MB)`);
-  }
-
-  // Copy single database-and-config folder
-  function copyDir(src, dest) {
-    if (!fs.existsSync(src)) return;
-    if (!fs.existsSync(dest)) fs.mkdirSync(dest, { recursive: true });
-    fs.readdirSync(src).forEach(item => {
-      const s = path.join(src, item);
-      const d = path.join(dest, item);
+function copyDir(src, dest) {
+  if (!fs.existsSync(src)) return;
+  if (!fs.existsSync(dest)) fs.mkdirSync(dest, { recursive: true });
+  for (const item of fs.readdirSync(src)) {
+    const s = path.join(src, item);
+    const d = path.join(dest, item);
+    try {
       if (fs.lstatSync(s).isDirectory()) copyDir(s, d);
       else fs.copyFileSync(s, d);
-    });
+    } catch {}
   }
-  copyDir(path.join(rootDir, 'database-and-config'), path.join(installerDir, 'database-and-config'));
-  if (fs.existsSync(path.join(releaseDir, 'Stockly.apk'))) {
-    fs.copyFileSync(path.join(releaseDir, 'Stockly.apk'), path.join(installerDir, 'Stockly.apk'));
-  }
-  if (fs.existsSync(path.join(releaseDir, 'Stockly-Windows-Portable.zip'))) {
-    fs.copyFileSync(path.join(releaseDir, 'Stockly-Windows-Portable.zip'), path.join(installerDir, 'Stockly-Windows-Portable.zip'));
-  }
-  if (fs.existsSync(path.join(releaseDir, 'Start-Stockly.bat'))) {
-    fs.copyFileSync(path.join(releaseDir, 'Start-Stockly.bat'), path.join(installerDir, 'Start-Stockly.bat'));
-  }
-  copyDir(path.join(releaseDir, 'win-unpacked'), path.join(installerDir, 'win-unpacked'));
-  console.log('📁 Synchronized database-and-config and Stockly.apk in windows-installer/');
-  console.log('=============================================\n');
 }
+
+for (const dir of [installerDir, packageDir]) {
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+}
+
+const setupExeSrc = path.join(releaseDir, 'Stockly-Setup.exe');
+if (!fs.existsSync(setupExeSrc)) {
+  throw new Error(`Expected installer not found at ${setupExeSrc}`);
+}
+
+const destInstaller = path.join(installerDir, 'Stockly-Setup.exe');
+const destPackage = path.join(packageDir, 'Stockly-Setup.exe');
+fs.copyFileSync(setupExeSrc, destInstaller);
+fs.copyFileSync(setupExeSrc, destPackage);
+
+// Sync APK and config folders
+const apkFileSrc = path.join(rootDir, 'APK', 'Stockly.apk');
+if (fs.existsSync(apkFileSrc)) {
+  fs.copyFileSync(apkFileSrc, path.join(installerDir, 'Stockly.apk'));
+  fs.copyFileSync(apkFileSrc, path.join(packageDir, 'Stockly.apk'));
+}
+copyDir(path.join(rootDir, 'APK'), path.join(installerDir, 'APK'));
+copyDir(path.join(rootDir, 'APK'), path.join(packageDir, 'APK'));
+copyDir(path.join(rootDir, 'database-and-config'), path.join(installerDir, 'database-and-config'));
+copyDir(path.join(rootDir, 'database-and-config'), path.join(packageDir, 'database-and-config'));
+
+const stats = fs.statSync(destPackage);
+console.log('\n=============================================');
+console.log('🎉 PRODUCTION WINDOWS INSTALLER BUILD COMPLETE:');
+console.log(`- Installer EXE : ${destPackage} (${(stats.size / (1024 * 1024)).toFixed(2)} MB)`);
+console.log(`- Mirror EXE    : ${destInstaller}`);
+console.log(`- Android APK   : ${path.join(packageDir, 'Stockly.apk')}`);
+console.log('=============================================\n');

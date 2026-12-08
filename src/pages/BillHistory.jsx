@@ -120,6 +120,7 @@ export default function BillHistory() {
                   <th>Invoice #</th>
                   <th>Customer</th>
                   <th>Phone Number</th>
+                  <th>Payment</th>
                   <th style={{ textAlign: 'right' }}>Total Amount</th>
                   <th>Date</th>
                   <th style={{ textAlign: 'right' }}>Actions</th>
@@ -132,6 +133,11 @@ export default function BillHistory() {
                       <td><strong>#{bill.bill_no}</strong></td>
                       <td><strong style={{ color: '#1e1e2d' }}>{bill.customer_name}</strong></td>
                       <td>{bill.customer_phone || 'N/A'}</td>
+                      <td>
+                        <span style={{ background: bill.payment_status === 'Pending' ? '#fffbeb' : '#ecfdf5', color: bill.payment_status === 'Pending' ? '#b45309' : '#047857', padding: '3px 9px', borderRadius: '14px', fontSize: '0.74rem', fontWeight: 700 }}>
+                          {bill.payment_method || 'Cash'}
+                        </span>
+                      </td>
                       <td style={{ textAlign: 'right' }}>
                         <strong style={{ color: '#6d54fe', fontSize: '1rem' }}>
                           ₹ {Number(bill.grand_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}

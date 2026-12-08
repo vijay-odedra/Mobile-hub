@@ -54,12 +54,19 @@ initializeDatabase();
 startServer();
 
 function startServer() {
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
         console.log(`🚀 Server running on http://localhost:${PORT}`);
         console.log(`📱 Open http://localhost:${PORT} in your browser`);
         if (firebaseBackend.isInitialized) {
             console.log('🔄 Triggering background Firebase sync...');
             firebaseBackend.syncAllTables(db).catch(err => console.error('Initial sync error:', err.message));
+        }
+    });
+    server.on('error', (err) => {
+        if (err.code === 'EADDRINUSE') {
+            console.warn(`⚠️ Port ${PORT} already in use; assuming active backend instance.`);
+        } else {
+            console.error('Server listen error:', err.message);
         }
     });
 }
@@ -776,6 +783,103 @@ app.post('/api/firebase/sync', async (req, res) => {
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
+});
+
+// ==============================================
+// APP INFO, APK & CONFIG API
+// ==============================================
+
+function resolveApkPath() {
+    const execDir = path.dirname(process.execPath || '');
+    const candidates = [
+        path.join(execDir, 'assets', 'APK', 'Stockly.apk'),
+        path.join(execDir, 'APK', 'Stockly.apk'),
+        path.join(process.resourcesPath || '', 'APK', 'Stockly.apk'),
+        path.join(projectRoot, 'APK', 'Stockly.apk'),
+        path.join(dbDir, 'APK', 'Stockly.apk')
+    ];
+    return candidates.find(p => p && fs.existsSync(p)) || null;
+}
+
+function resolveConfigDir() {
+    const execDir = path.dirname(process.execPath || '');
+    const candidates = [
+        process.env.STOCKLY_CONFIG_DIR,
+        path.join(execDir, 'config'),
+        path.join(execDir, 'database-and-config'),
+        path.join(process.resourcesPath || '', 'database-and-config'),
+        path.join(projectRoot, 'database-and-config')
+    ].filter(Boolean);
+    return candidates.find(p => fs.existsSync(p)) || null;
+}
+
+app.get('/api/app/info', (req, res) => {
+    let version = '1.0.0';
+    try {
+        version = require('./package.json').version || '1.0.0';
+    } catch {}
+    res.json({
+        name: 'Stockly',
+        version,
+        projectId: process.env.FIREBASE_PROJECT_ID || 'stockly-dcbdb',
+        status: 'ready'
+    });
+});
+
+app.get('/api/apk/download', (req, res) => {
+    const apkFile = resolveApkPath();
+    if (apkFile) {
+        return res.download(apkFile, 'Stockly.apk');
+    }
+    res.status(404).json({ error: 'Stockly.apk not found' });
+});
+
+app.get('/api/config/info', (req, res) => {
+    const foundApk = resolveApkPath();
+    const foundConfig = resolveConfigDir();
+    let apkSize = 0;
+    if (foundApk) {
+        try { apkSize = fs.statSync(foundApk).size; } catch {}
+    }
+
+    res.json({
+        userDataDir: process.env.STOCKLY_DATA_DIR ? path.dirname(process.env.STOCKLY_DATA_DIR) : projectRoot,
+        logsDir: process.env.STOCKLY_LOGS_DIR || projectRoot,
+        configPath: foundConfig,
+        configExists: !!foundConfig,
+        firebaseProjectId: process.env.FIREBASE_PROJECT_ID || 'stockly-dcbdb',
+        firebaseConnected: true,
+        apkPath: foundApk,
+        apkExists: !!foundApk,
+        apkSizeFormatted: apkSize ? `${(apkSize / (1024 * 1024)).toFixed(2)} MB` : 'N/A'
+    });
+});
+
+app.post('/api/open-system-folder', (req, res) => {
+    const { folderType } = req.body || {};
+    let target = null;
+
+    if (folderType === 'apk') {
+        const apk = resolveApkPath();
+        target = apk ? path.dirname(apk) : null;
+    } else if (folderType === 'config') {
+        target = resolveConfigDir();
+    } else if (folderType === 'logs') {
+        target = process.env.STOCKLY_LOGS_DIR || projectRoot;
+    } else if (folderType === 'data' || folderType === 'db') {
+        target = dbDir;
+    }
+
+    if (target && fs.existsSync(target)) {
+        try {
+            const { exec } = require('child_process');
+            exec(`explorer "${target}"`);
+            return res.json({ success: true, path: target });
+        } catch (e) {
+            return res.status(500).json({ error: e.message });
+        }
+    }
+    res.status(404).json({ error: 'Folder not found on system' });
 });
 
 // ==============================================

@@ -5,7 +5,7 @@ import Chart from 'chart.js/auto';
 import { exportToCSV } from '../utils/exportCsv';
 
 export default function Reports() {
-  const { apiGet, showToast } = useApp();
+  const { bills, showToast } = useApp();
   
   const [daysRange, setDaysRange] = useState(30);
   const [startDate, setStartDate] = useState(() => {
@@ -21,18 +21,15 @@ export default function Reports() {
   const chartRef = useRef(null);
   const chartInstance = useRef(null);
 
-  const fetchReports = async (start, end) => {
+  const fetchReports = (start, end) => {
     setLoading(true);
     try {
-      const data = await apiGet(`/reports/sales?startDate=${start}&endDate=${end}`);
-      if (Array.isArray(data)) {
-        setReportData(data);
-      } else {
-        setReportData([]);
-      }
-    } catch (e) {
-      console.error(e);
-      setReportData([]);
+      const filtered = (bills || []).filter(b => {
+        const dStr = (b.date || (b.created_at ? String(b.created_at).slice(0, 10) : '')).slice(0, 10);
+        if (!dStr) return true;
+        return (!start || dStr >= start) && (!end || dStr <= end);
+      });
+      setReportData(filtered);
     } finally {
       setLoading(false);
     }
@@ -40,7 +37,7 @@ export default function Reports() {
 
   useEffect(() => {
     fetchReports(startDate, endDate);
-  }, [startDate, endDate]);
+  }, [startDate, endDate, bills]);
 
   const handleRangeChange = (days) => {
     setDaysRange(days);

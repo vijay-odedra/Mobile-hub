@@ -1,9 +1,13 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Chart from 'chart.js/auto';
 import { useApp } from '../context/AppContext';
+import ApkModal from '../components/ApkModal';
+import ConfigModal from '../components/ConfigModal';
 
 export default function Dashboard() {
-  const { products, bills, staffList, lowStockProducts, setActivePage } = useApp();
+  const { products, bills, customers, staffList, lowStockProducts, setActivePage, firebaseStatus, appVersion } = useApp();
+  const [showApkModal, setShowApkModal] = useState(false);
+  const [showConfigModal, setShowConfigModal] = useState(false);
   const pieRef = useRef(null);
   const barRef = useRef(null);
 
@@ -103,6 +107,69 @@ export default function Dashboard() {
             <span style={{ fontSize: '0.7rem', color: '#8c8fa7', display: 'block', fontWeight: 600 }}>Today</span>
             <strong style={{ fontSize: '0.85rem', color: '#1e1e2d' }}>{dateFormatted}</strong>
           </div>
+        </div>
+      </div>
+
+      {/* Synced Hub: APK & Centralized Firebase Status */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px', marginBottom: '20px' }}>
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%)',
+            border: '1.5px solid #a7f3d0',
+            borderRadius: '18px',
+            padding: '16px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ width: '44px', height: '44px', borderRadius: '14px', background: '#10b981', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.3rem' }}>
+              <i className="fab fa-android"></i>
+            </div>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#065f46' }}>Stockly Android APK</div>
+              <div style={{ fontSize: '0.78rem', color: '#047857' }}>Synced with Desktop • {customers?.length || 0} Customers</div>
+            </div>
+          </div>
+          <button
+            onClick={() => setShowApkModal(true)}
+            style={{ padding: '7px 14px', background: '#10b981', color: 'white', border: 'none', borderRadius: '12px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
+          >
+            Get APK
+          </button>
+        </div>
+
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #f5f3ff 0%, #faf5ff 100%)',
+            border: '1.5px solid #ddd6fe',
+            borderRadius: '18px',
+            padding: '16px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ width: '44px', height: '44px', borderRadius: '14px', background: '#6d54fe', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem' }}>
+              <i className="fas fa-cloud"></i>
+            </div>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#3730a3' }}>
+                Firebase Cloud ({firebaseStatus?.projectId || 'stockly-dcbdb'})
+              </div>
+              <div style={{ fontSize: '0.78rem', color: '#5b21b6' }}>
+                v{appVersion} • {firebaseStatus?.online ? 'Real-Time Sync Active' : 'Offline Cache Mode'}
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={() => setShowConfigModal(true)}
+            style={{ padding: '7px 14px', background: '#6d54fe', color: 'white', border: 'none', borderRadius: '12px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
+          >
+            Cloud Info
+          </button>
         </div>
       </div>
 
@@ -257,6 +324,8 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+      <ApkModal isOpen={showApkModal} onClose={() => setShowApkModal(false)} />
+      <ConfigModal isOpen={showConfigModal} onClose={() => setShowConfigModal(false)} />
     </div>
   );
 }

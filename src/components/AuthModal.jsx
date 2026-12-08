@@ -8,18 +8,25 @@ export default function AuthModal({ isFullScreen = false, onClose }) {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   if (currentUser) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
-    if (tab === 'login') {
-      const ok = login(username.trim(), password);
-      if (!ok) setError('Invalid username or password');
-    } else {
-      const ok = signup(name.trim(), username.trim(), password);
-      if (!ok) setError('Username already exists or password too short (min 4 chars)');
+    setSubmitting(true);
+    try {
+      if (tab === 'login') {
+        const ok = await login(username.trim(), password);
+        if (!ok) setError('Invalid username or password');
+      } else {
+        const ok = await signup(name.trim(), username.trim(), password);
+        if (!ok) setError('Username already exists or password too short (min 4 chars)');
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -137,10 +144,13 @@ export default function AuthModal({ isFullScreen = false, onClose }) {
 
         <button
           type="submit"
+          disabled={submitting}
           className="btn-primary"
-          style={{ justifyContent: 'center', padding: '13px', marginTop: '6px', fontSize: '0.95rem', fontWeight: 700 }}
+          style={{ justifyContent: 'center', padding: '13px', marginTop: '6px', fontSize: '0.95rem', fontWeight: 700, opacity: submitting ? 0.75 : 1 }}
         >
-          {tab === 'login' ? 'Access Dashboard 🚀' : 'Create Account & Login ✨'}
+          {submitting
+            ? 'Connecting to Firebase...'
+            : (tab === 'login' ? 'Access Dashboard 🚀' : 'Create Account & Login ✨')}
         </button>
 
         {tab === 'login' && (

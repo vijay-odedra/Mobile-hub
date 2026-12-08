@@ -10,6 +10,7 @@ export default function Sidebar({ isOpen, onClose }) {
     // Note: Stock Management intentionally removed as requested by user
     { id: 'billing', label: 'Billing', icon: 'fas fa-receipt' },
     { id: 'history', label: 'Bill History', icon: 'fas fa-history' },
+    { id: 'customers', label: 'Customers', icon: 'fas fa-address-book' },
     { id: 'deleted', label: 'Deleted Records', icon: 'fas fa-trash-alt' },
     { id: 'repairs', label: 'Repairs', icon: 'fas fa-tools' },
     { id: 'staff', label: 'Staff Management', icon: 'fas fa-users' },

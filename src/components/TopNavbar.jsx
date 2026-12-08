@@ -1,11 +1,20 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import ApkModal from './ApkModal';
+import ConfigModal from './ConfigModal';
 
 export default function TopNavbar({ onToggleSidebar }) {
   const { currentUser, lowStockProducts, setActivePage, firebaseStatus, logout } = useApp();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [showApkModal, setShowApkModal] = useState(false);
+  const [showConfigModal, setShowConfigModal] = useState(false);
+
+  const isLive = firebaseStatus?.online && !firebaseStatus?.fromCache;
+  const statusColor = !firebaseStatus?.online ? '#f59e0b' : (isLive ? '#10b981' : '#3b82f6');
+  const statusLabel = !firebaseStatus?.online ? 'Offline Cache' : (isLive ? 'Firebase Live' : 'Firebase Syncing');
 
   return (
+    <>
     <header
       className="top-navbar"
       style={{
@@ -64,24 +73,78 @@ export default function TopNavbar({ onToggleSidebar }) {
           flexShrink: 0
         }}
       >
+        {/* Mobile APK Quick Button */}
+        <button
+          type="button"
+          onClick={() => setShowApkModal(true)}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '5px 12px',
+            borderRadius: '20px',
+            background: 'rgba(16, 185, 129, 0.08)',
+            border: '1.5px solid #10b981',
+            fontSize: '0.78rem',
+            fontWeight: 700,
+            color: '#047857',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            flexShrink: 0
+          }}
+          title="Get Stockly Android APK"
+        >
+          <i className="fab fa-android" style={{ color: '#10b981' }}></i>
+          <span className="firebase-status-text-full">Mobile APK</span>
+          <span className="firebase-status-text-mobile">APK</span>
+        </button>
+
+        {/* Cloud & Config Quick Button */}
+        <button
+          type="button"
+          onClick={() => setShowConfigModal(true)}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '5px 12px',
+            borderRadius: '20px',
+            background: 'rgba(109, 84, 254, 0.08)',
+            border: '1.5px solid #6d54fe',
+            fontSize: '0.78rem',
+            fontWeight: 700,
+            color: '#5846eb',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            flexShrink: 0
+          }}
+          title={`Firebase Project: ${firebaseStatus?.projectId || 'stockly-dcbdb'}`}
+        >
+          <i className="fas fa-cloud" style={{ color: '#6d54fe' }}></i>
+          <span className="firebase-status-text-full">Cloud Info</span>
+          <span className="firebase-status-text-mobile">Cloud</span>
+        </button>
+
         {/* Firebase Live Cloud Status Pill */}
         <div
           className="firebase-status-pill"
+          onClick={() => setShowConfigModal(true)}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '7px',
             padding: '5px 12px',
             borderRadius: '20px',
-            background: 'rgba(16, 185, 129, 0.08)',
-            border: '1.5px solid #10b981',
+            background: firebaseStatus?.online ? 'rgba(16, 185, 129, 0.08)' : 'rgba(245, 158, 11, 0.1)',
+            border: `1.5px solid ${statusColor}`,
             fontSize: '0.8rem',
             fontWeight: 700,
-            color: '#047857',
+            color: firebaseStatus?.online ? '#047857' : '#b45309',
             whiteSpace: 'nowrap',
-            flexShrink: 0
+            flexShrink: 0,
+            cursor: 'pointer'
           }}
-          title={`Firebase Cloud Firestore Live (${firebaseStatus?.projectId || 'stockly-dcbdb'})`}
+          title={`Firebase Cloud Firestore (${firebaseStatus?.projectId || 'stockly-dcbdb'})`}
         >
           <span
             className="firebase-status-dot"
@@ -89,14 +152,14 @@ export default function TopNavbar({ onToggleSidebar }) {
               width: '8px',
               height: '8px',
               borderRadius: '50%',
-              background: '#10b981',
-              boxShadow: '0 0 6px #10b981',
+              background: statusColor,
+              boxShadow: `0 0 6px ${statusColor}`,
               display: 'inline-block',
               flexShrink: 0
             }}
           />
-          <span className="firebase-status-text-full">Firebase Live</span>
-          <span className="firebase-status-text-mobile">Live</span>
+          <span className="firebase-status-text-full">{statusLabel}</span>
+          <span className="firebase-status-text-mobile">{firebaseStatus?.online ? 'Live' : 'Offline'}</span>
         </div>
 
         <div
@@ -200,5 +263,8 @@ export default function TopNavbar({ onToggleSidebar }) {
         </button>
       </div>
     </header>
+    <ApkModal isOpen={showApkModal} onClose={() => setShowApkModal(false)} />
+    <ConfigModal isOpen={showConfigModal} onClose={() => setShowConfigModal(false)} />
+    </>
   );
 }

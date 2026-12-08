@@ -11,10 +11,8 @@ import { exportToCSV } from '../utils/exportCsv';
 export default function Staff({ initialTab = 'directory' }) {
   const { 
     staffList, 
-    loadAllData, 
-    apiPost, 
-    apiPut, 
-    apiDelete, 
+    saveStaff,
+    deleteStaff,
     updateAttendance, 
     showToast 
   } = useApp();
@@ -104,30 +102,14 @@ export default function Staff({ initialTab = 'directory' }) {
       return;
     }
 
-    if (editingStaff) {
-      const res = await apiPut(`/staff/${editingStaff.id}`, formData);
-      if (res && res.success) {
-        await loadAllData();
-        setModalOpen(false);
-        showToast('Staff member updated', 'success');
-      }
-    } else {
-      const res = await apiPost('/staff', formData);
-      if (res && res.success) {
-        await loadAllData();
-        setModalOpen(false);
-        showToast('Staff member added', 'success');
-      }
+    const ok = await saveStaff(formData, editingStaff ? editingStaff.id : null);
+    if (ok) {
+      setModalOpen(false);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this staff member?')) return;
-    const res = await apiDelete(`/staff/${id}`);
-    if (res && res.success) {
-      await loadAllData();
-      showToast('Staff member deleted', 'success');
-    }
+    await deleteStaff(id);
   };
 
   // ============================================

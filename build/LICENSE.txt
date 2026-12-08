@@ -1,0 +1,19 @@
+STOCKLY RETAIL & INVENTORY MANAGEMENT SUITE — END-USER LICENSE AGREEMENT
+
+Version 1.0.0
+Publisher: Stockly Retail Solutions
+Centralized Cloud Backend: Firebase Firestore (Project: stockly-dcbdb)
+
+1. GRANT OF LICENSE
+Stockly grants you a non-exclusive, non-transferable license to install and use the Stockly desktop application on Microsoft Windows and the companion Stockly Android mobile application for retail inventory, customer, billing, repair, and staff management.
+
+2. DATA STORAGE & CLOUD SYNCHRONIZATION
+Application data (customers, products, invoices, repairs, staff, and attendance) synchronizes with the centralized Firebase Cloud Firestore database configured for this suite. User configuration and runtime logs are stored in your Windows AppData profile so updates and uninstallations preserve your existing settings and records.
+
+3. RESTRICTIONS
+You may not reverse-engineer, redistribute modified copies without authorization, or misuse embedded third-party libraries.
+
+4. WARRANTY DISCLAIMER
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+
+By clicking "I accept the agreement" and proceeding with installation, you agree to the terms of this License Agreement.

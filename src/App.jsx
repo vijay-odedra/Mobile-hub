@@ -19,6 +19,7 @@ import Reports from './pages/Reports';
 import LowStock from './pages/LowStock';
 import DeletedRecords from './pages/DeletedRecords';
 import Attendance from './pages/Attendance';
+import Customers from './pages/Customers';
 
 export default function App() {
   const { 
@@ -161,6 +162,8 @@ export default function App() {
       case 'bills':
       case 'history':
         return <BillHistory />;
+      case 'customers':
+        return <Customers />;
       case 'staff':
         return <Staff initialTab="directory" />;
       case 'attendance':
